@@ -15,7 +15,10 @@
   box.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;background:#222;color:#fff;padding:10px 14px;border-radius:10px;font:13px sans-serif;box-shadow:0 2px 8px #0008';
   const msg = document.createElement('span'), stop = document.createElement('button');
   stop.textContent = '중지'; stop.style.cssText = 'margin-left:10px;padding:2px 8px';
-  let stopped = false; stop.onclick = () => { stopped = true; };
+  let stopped = false;
+  // 끝나면 알림을 닫기 전까지 남겨 둠(놓치지 않게)
+  const finish = (t, bg) => { say(t); box.style.background = bg; stop.textContent = '닫기'; stop.onclick = () => box.remove(); };
+  const start = () => { box.style.background = '#222'; stop.textContent = '중지'; stop.onclick = () => { stopped = true; }; document.body.append(box); };
   box.append(msg, stop);
   const say = t => { msg.textContent = t; };
 
@@ -143,7 +146,7 @@
 
   const run = async src => {
     if (!cv()) throw new Error('먼저 채팅의 손그림 창을 열어 주세요');
-    window.__photoPaint.busy = true; document.body.append(box); stopped = false;
+    window.__photoPaint.busy = true; start(); stopped = false;
     try {
       say('사진 분석 중…');
       const px = await loadPixels(src), all = [...Array(N*N).keys()];
@@ -155,8 +158,8 @@
       await wait(0); const plan = planStrokes(lab, C);
       await openPicker(); setWidth(PEN_V);
       await paint(C, plan);
-      say('완성! 확인 후 직접 보내기를 눌러 주세요'); setTimeout(() => box.remove(), 6000);
-    } catch (e) { say('멈춤: ' + e.message); setTimeout(() => box.remove(), 8000); throw e; }
+      finish('✅ 완성! 확인 후 직접 보내기를 눌러 주세요', '#1f7a3a');
+    } catch (e) { finish('⛔ 멈춤: ' + e.message, '#8a2b2b'); throw e; }
     finally { window.__photoPaint.busy = false; hidePanel(false); $('.sh-x')?.click(); }  // 펜 창 닫아 결과 보이게
   };
 
