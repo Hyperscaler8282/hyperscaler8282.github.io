@@ -111,8 +111,11 @@
   const hsv = ([r, g, b]) => { r/=255; g/=255; b/=255; const mx = Math.max(r,g,b), d = mx - Math.min(r,g,b); let h = 0;
     if (d) { h = mx === r ? ((g-b)/d) % 6 : mx === g ? (b-r)/d + 2 : (r-g)/d + 4; h /= 6; if (h < 0) h += 1; } return [h, mx ? d/mx : 0, mx]; };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  // 펜 설정 창이 캔버스를 덮으니 그리는 동안 투명하게(스크립트로 누르는 건 그대로 됨)
+  const hidePanel = on => ['.sheet', '.sheet-scrim'].forEach(s => { const e = $(s); if (e) { e.style.opacity = on ? '0' : ''; e.style.pointerEvents = on ? 'none' : ''; } });
   const pick = async rgb => { const [h, s, v] = hsv(rgb);
     if (!$('.cp-sv')) { await openPicker(); setWidth(PEN_V); }   // 색 창이 닫혔으면 다시 열기
+    hidePanel(true);
     if (s > 0.02) { tapAt($('.cp-hue'), clamp(h, 0.005, 0.995), 0.5); await wait(15); }
     tapAt($('.cp-sv'), clamp(s, 0.003, 0.997), clamp(1 - v, 0.003, 0.997)); await wait(15); };
   // 획 끝을 pointerup 대신 pointercancel로: 앱이 pointerup마다 되돌리기 스냅샷(~20ms)을 찍어서.
@@ -154,7 +157,7 @@
       await paint(C, plan);
       say('완성! 확인 후 직접 보내기를 눌러 주세요'); setTimeout(() => box.remove(), 6000);
     } catch (e) { say('멈춤: ' + e.message); setTimeout(() => box.remove(), 8000); throw e; }
-    finally { window.__photoPaint.busy = false; }
+    finally { window.__photoPaint.busy = false; hidePanel(false); $('.sh-x')?.click(); }  // 펜 창 닫아 결과 보이게
   };
 
   window.__photoPaint = { run, busy: false };
